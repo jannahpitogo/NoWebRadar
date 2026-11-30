@@ -137,6 +137,7 @@
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow-x: auto;
+  padding: 20px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -209,7 +210,13 @@
   font-size: 0.9rem;
 }
 
-.website.no-website {
+.results-table td.website,
+.results-table th.website-col {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.website.no-website .website-badge {
   color: var(--accent);
   background-color: rgba(107, 205, 170, 0.12);
   padding: 6px 10px;
@@ -369,4 +376,34 @@
 .pagination .ellipsis {
   padding: 0 6px;
   color: var(--text-main);
+}
+
+/* Fixed-size results table: every page occupies the same space. */
+.results-table {
+  table-layout: fixed;
+  min-width: 640px;
+}
+
+.results-table .col-business { width: 30%; }
+.results-table .col-category { width: 20%; }
+.results-table .col-address { width: 38%; }
+.results-table .col-website { width: 12%; }
+
+.results-table tbody tr {
+  height: 64px;
+}
+
+.results-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results-table .sub-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.results-table tbody tr.filler-row:hover {
+  background-color: transparent;
 }

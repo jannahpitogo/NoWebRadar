@@ -207,26 +207,37 @@ export default function Search() {
                 </p>
               )}
               <table className="results-table">
+                <colgroup>
+                  <col className="col-business" />
+                  <col className="col-category" />
+                  <col className="col-address" />
+                  <col className="col-website" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Business</th>
                     <th>Category</th>
                     <th>Address</th>
-                    <th>Website</th>
+                    <th className="website-col">Website</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pagedResults.map((business) => (
                     <tr key={business.id}>
-                      <td>
+                      <td title={business.name}>
                         {business.name}
                         {business.phone && <div className="sub-text">{business.phone}</div>}
                       </td>
                       <td>{business.category || '—'}</td>
                       <td className="address">{business.address || '—'}</td>
                       <td className={`website ${business.hasWebsite ? 'has-website' : 'no-website'}`}>
-                        {business.hasWebsite ? 'Yes' : 'No'}
+                        <span className="website-badge">{business.hasWebsite ? 'Yes' : 'No'}</span>
                       </td>
+                    </tr>
+                  ))}
+                  {Array.from({ length: PAGE_SIZE - pagedResults.length }, (_, i) => (
+                    <tr key={`filler-${i}`} className="filler-row" aria-hidden="true">
+                      <td colSpan={4} />
                     </tr>
                   ))}
                 </tbody>
