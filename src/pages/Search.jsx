@@ -14,6 +14,7 @@ export default function Search() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
+  const [addressPopover, setAddressPopover] = useState(null)
 
   const [suggestions, setSuggestions] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -46,6 +47,36 @@ export default function Search() {
       controller.abort()
     }
   }, [location])
+
+  // Close the address popover on Escape, scroll or resize.
+  useEffect(() => {
+    if (!addressPopover) return
+    const close = () => setAddressPopover(null)
+    const onKey = (e) => e.key === 'Escape' && close()
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [addressPopover])
+
+  const showAddress = (e, business) => {
+    if (!business.address) return
+    if (addressPopover?.id === business.id) {
+      setAddressPopover(null)
+      return
+    }
+    const rect = e.currentTarget.getBoundingClientRect()
+    setAddressPopover({
+      id: business.id,
+      text: business.address,
+      top: rect.bottom + 4,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)),
+    })
+  }
 
   const pickSuggestion = (value) => {
     skipNextLookup.current = true
@@ -229,7 +260,13 @@ export default function Search() {
                         {business.phone && <div className="sub-text">{business.phone}</div>}
                       </td>
                       <td>{business.category || '—'}</td>
-                      <td className="address">{business.address || '—'}</td>
+                      <td
+                        className={`address${business.address ? ' clickable' : ''}`}
+                        onClick={(e) => showAddress(e, business)}
+                        title={business.address ? 'Click to see full address' : undefined}
+                      >
+                        {business.address || '—'}
+                      </td>
                       <td className={`website ${business.hasWebsite ? 'has-website' : 'no-website'}`}>
                         <span className="website-badge">{business.hasWebsite ? 'Yes' : 'No'}</span>
                       </td>
@@ -282,6 +319,20 @@ export default function Search() {
         <section className="demo-info">
           <p>Enter a location to find nearby businesses with no website listed.</p>
         </section>
+      )}
+
+      {addressPopover && (
+        <>
+          <div className="address-backdrop" onClick={() => setAddressPopover(null)} />
+          <div
+            className="address-popover"
+            role="dialog"
+            aria-label="Full address"
+            style={{ top: addressPopover.top, left: addressPopover.left }}
+          >
+            {addressPopover.text}
+          </div>
+        </>
       )}
 
       <Attribution />

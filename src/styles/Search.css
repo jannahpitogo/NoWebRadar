@@ -407,3 +407,35 @@
 .results-table tbody tr.filler-row:hover {
   background-color: transparent;
 }
+
+.results-table td.address.clickable {
+  cursor: pointer;
+}
+
+.results-table td.address.clickable:hover {
+  color: var(--accent);
+}
+
+.address-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+}
+
+.address-popover {
+  position: fixed;
+  z-index: 20;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 12px 14px;
+  background-color: var(--surface);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
