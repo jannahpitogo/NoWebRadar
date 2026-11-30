@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Attribution from '../components/Attribution.jsx'
 import useScrollReveal from '../hooks/useScrollReveal.js'
 import '../styles/Search.css'
@@ -12,10 +12,69 @@ export default function Search() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
-  useScrollReveal([results, error, isLoading, hasSearched])
+  const [suggestions, setSuggestions] = useState([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const skipNextLookup = useRef(false)
+
+  // Debounced location suggestions while typing.
+  useEffect(() => {
+    if (skipNextLookup.current) {
+      skipNextLookup.current = false
+      return
+    }
+    const text = location.trim()
+    if (text.length < 2) return
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/autocomplete?${new URLSearchParams({ text })}`, {
+          signal: controller.signal,
+        })
+        const data = await res.json()
+        setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : [])
+        setActiveIndex(-1)
+      } catch {
+        // Ignore aborted/failed lookups; the user can still type freely.
+      }
+    }, 250)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [location])
+
+  const pickSuggestion = (value) => {
+    skipNextLookup.current = true
+    setLocation(value)
+    setSuggestions([])
+    setShowSuggestions(false)
+    setActiveIndex(-1)
+  }
+
+  const handleKeyDown = (e) => {
+    if (!showSuggestions || suggestions.length === 0) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveIndex((i) => (i + 1) % suggestions.length)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1))
+    } else if (e.key === 'Enter' && activeIndex >= 0) {
+      e.preventDefault()
+      pickSuggestion(suggestions[activeIndex])
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false)
+    }
+  }
+
+  const visibleResults = noWebsiteOnly ? results.filter((b) => !b.hasWebsite) : results
+
+  useScrollReveal([visibleResults, error, isLoading, hasSearched])
 
   const handleSearch = async (e) => {
     e.preventDefault()
+    setShowSuggestions(false)
     setHasSearched(true)
     setIsLoading(true)
     setError('')
@@ -23,7 +82,6 @@ export default function Search() {
 
     const params = new URLSearchParams({
       location: location.trim(),
-      noWebsiteOnly: String(noWebsiteOnly),
     })
 
     try {
@@ -52,18 +110,51 @@ export default function Search() {
     <div className="search-page">
       <section className="search-section" data-reveal>
         <h1>Find Local Businesses</h1>
+        <p className="search-description">
+          Search a location to see the businesses there, their categories, and which ones have no website listed in OpenStreetMap.
+        </p>
 
         <form onSubmit={handleSearch} className="search-form">
-          <div className="form-group">
+          <div className="form-group autocomplete">
             <label htmlFor="location">Location</label>
             <input
               id="location"
               type="text"
               placeholder="Enter city, neighborhood, or area"
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
+              onChange={(e) => {
+                setLocation(e.target.value)
+                setShowSuggestions(true)
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={() => setShowSuggestions(false)}
+              onKeyDown={handleKeyDown}
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={showSuggestions && location.trim().length >= 2 && suggestions.length > 0}
+              aria-controls="location-suggestions"
+              aria-autocomplete="list"
               required
             />
+            {showSuggestions && location.trim().length >= 2 && suggestions.length > 0 && (
+              <ul id="location-suggestions" className="suggestions" role="listbox">
+                {suggestions.map((s, i) => (
+                  <li
+                    key={s}
+                    role="option"
+                    aria-selected={i === activeIndex}
+                    className={i === activeIndex ? 'active' : ''}
+                    // mousedown fires before the input's blur, so the pick isn't lost.
+                    onMouseDown={(e) => {
+                      e.preventDefault()
+                      pickSuggestion(s)
+                    }}
+                  >
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="form-group checkbox-group">
@@ -73,7 +164,7 @@ export default function Search() {
               checked={noWebsiteOnly}
               onChange={(e) => setNoWebsiteOnly(e.target.checked)}
             />
-            <label htmlFor="noWebsite">No website only</label>
+            <label htmlFor="noWebsite">No website listed</label>
           </div>
 
           <button type="submit" className="search-button" disabled={isLoading}>
@@ -98,7 +189,7 @@ export default function Search() {
 
           {!isLoading && !error && results.length > 0 && (
             <div className="results-container">
-              <h2>Results ({results.length})</h2>
+              <h2>Results ({visibleResults.length})</h2>
               {isPartial && (
                 <p className="partial-note">
                   Some categories could not be loaded, so this list may be incomplete. Try again in a moment.
@@ -114,7 +205,7 @@ export default function Search() {
                   </tr>
                 </thead>
                 <tbody>
-                  {results.map((business) => (
+                  {visibleResults.map((business) => (
                     <tr key={business.id}>
                       <td>
                         {business.name}
@@ -132,7 +223,7 @@ export default function Search() {
             </div>
           )}
 
-          {!isLoading && !error && results.length === 0 && (
+          {!isLoading && !error && visibleResults.length === 0 && (
             <div className="no-results">
               <p>No results found. Try a different location.</p>
             </div>
@@ -142,7 +233,7 @@ export default function Search() {
 
       {!hasSearched && (
         <section className="demo-info">
-          <p>Enter a location to find nearby businesses without a website.</p>
+          <p>Enter a location to find nearby businesses with no website listed.</p>
         </section>
       )}
 
