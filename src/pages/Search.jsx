@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Attribution from '../components/Attribution.jsx'
+import useScrollReveal from '../hooks/useScrollReveal.js'
 import '../styles/Search.css'
 
 export default function Search() {
@@ -10,6 +11,8 @@ export default function Search() {
   const [hasSearched, setHasSearched] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useScrollReveal([results, error, isLoading, hasSearched])
 
   const handleSearch = async (e) => {
     e.preventDefault()
@@ -47,7 +50,7 @@ export default function Search() {
 
   return (
     <div className="search-page">
-      <section className="search-section">
+      <section className="search-section" data-reveal>
         <h1>Find Local Businesses</h1>
 
         <form onSubmit={handleSearch} className="search-form">
@@ -80,7 +83,7 @@ export default function Search() {
       </section>
 
       {hasSearched && (
-        <section className="results-section" aria-live="polite">
+        <section className="results-section" aria-live="polite" data-reveal>
           {isLoading && (
             <div className="no-results">
               <p>Looking up businesses…</p>

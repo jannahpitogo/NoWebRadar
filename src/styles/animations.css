@@ -1,0 +1,66 @@
+/* Button pop-out on hover */
+.cta-primary,
+.search-button,
+.nav-link,
+.theme-switch {
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
+  will-change: transform;
+}
+
+.cta-primary:hover,
+.search-button:not(:disabled):hover {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 10px 24px -8px rgba(31, 143, 106, 0.55);
+}
+
+.nav-link:hover,
+.theme-switch:hover {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.cta-primary:active,
+.search-button:not(:disabled):active,
+.nav-link:active,
+.theme-switch:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.1s;
+}
+
+/* Scroll reveal */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .cta-primary:hover,
+  .search-button:not(:disabled):hover,
+  .nav-link:hover,
+  .theme-switch:hover,
+  .cta-primary:active,
+  .search-button:not(:disabled):active,
+  .nav-link:active,
+  .theme-switch:active {
+    transform: none;
+  }
+}
