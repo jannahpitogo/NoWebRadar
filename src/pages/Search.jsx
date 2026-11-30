@@ -3,6 +3,8 @@ import Attribution from '../components/Attribution.jsx'
 import useScrollReveal from '../hooks/useScrollReveal.js'
 import '../styles/Search.css'
 
+const PAGE_SIZE = 10
+
 export default function Search() {
   const [location, setLocation] = useState('')
   const [noWebsiteOnly, setNoWebsiteOnly] = useState(false)
@@ -11,6 +13,7 @@ export default function Search() {
   const [hasSearched, setHasSearched] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
 
   const [suggestions, setSuggestions] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -70,6 +73,10 @@ export default function Search() {
 
   const visibleResults = noWebsiteOnly ? results.filter((b) => !b.hasWebsite) : results
 
+  const totalPages = Math.max(1, Math.ceil(visibleResults.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedResults = visibleResults.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
   useScrollReveal([visibleResults, error, isLoading, hasSearched])
 
   const handleSearch = async (e) => {
@@ -79,6 +86,7 @@ export default function Search() {
     setIsLoading(true)
     setError('')
     setIsPartial(false)
+    setPage(1)
 
     const params = new URLSearchParams({
       location: location.trim(),
@@ -162,7 +170,10 @@ export default function Search() {
               id="noWebsite"
               type="checkbox"
               checked={noWebsiteOnly}
-              onChange={(e) => setNoWebsiteOnly(e.target.checked)}
+              onChange={(e) => {
+                setNoWebsiteOnly(e.target.checked)
+                setPage(1)
+              }}
             />
             <label htmlFor="noWebsite">No website listed</label>
           </div>
@@ -205,7 +216,7 @@ export default function Search() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleResults.map((business) => (
+                  {pagedResults.map((business) => (
                     <tr key={business.id}>
                       <td>
                         {business.name}
@@ -220,6 +231,31 @@ export default function Search() {
                   ))}
                 </tbody>
               </table>
+              {totalPages > 1 && (
+                <nav className="pagination" aria-label="Results pages">
+                  <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>
+                    Prev
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter((n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 1)
+                    .map((n, i, arr) => (
+                      <span key={n}>
+                        {i > 0 && n - arr[i - 1] > 1 && <span className="ellipsis">…</span>}
+                        <button
+                          type="button"
+                          className={n === currentPage ? 'active' : ''}
+                          aria-current={n === currentPage ? 'page' : undefined}
+                          onClick={() => setPage(n)}
+                        >
+                          {n}
+                        </button>
+                      </span>
+                    ))}
+                  <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>
+                    Next
+                  </button>
+                </nav>
+              )}
             </div>
           )}
 
