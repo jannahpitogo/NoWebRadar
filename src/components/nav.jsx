@@ -18,9 +18,11 @@ export default function Nav({ theme, onToggleTheme }) {
                     <Link to="/">NoWebRadar</Link>
                 </div>
                 <div className="nav-links">
+                    <Link to="/#how-it-works">
                     <button onClick={handleHowItWorksClick} className="nav-link">
                         How it works
                     </button>
+                    </Link>
                     <ThemeSwitch theme={theme} onToggle={onToggleTheme} />
                 </div>
             </header>
