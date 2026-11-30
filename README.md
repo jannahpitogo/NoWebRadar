@@ -1,13 +1,13 @@
 # NoWebRadar
 
-NoWebRadar helps web designers find local businesses that have no website. It is a React single-page app for searching by location and business type, then showing each business's rating and whether it has a website, so a designer can spot potential clients quickly.
+NoWebRadar helps web designers find local businesses that have no website. It is a React single-page app for searching by location, then showing nearby businesses in several categories and whether each one has a website, so a designer can spot potential clients quickly.
 
-> **Status:** early frontend prototype. The search results come from hard-coded sample data. Live Google Maps lookup is planned but not built yet.
+> **Status:** early MVP. Search uses live data from the [Geoapify](https://www.geoapify.com/) Places API through a serverless function. Ratings are not shown, because Geoapify's data (OpenStreetMap) does not include them.
 
 ## Features
 
 - **Home page** with a hero, a three-step "How it works" section, a benefits section, and a call to action.
-- **Search page** with a location field, a business-type dropdown, a "no website only" filter, and a results table with each business's rating and website status.
+- **Search page** with a location field, a "no website only" filter, and a results table showing each business's category, address, and website status.
 - **Light and dark themes** switched from the navigation bar. The choice is saved in the browser.
 - **Responsive layout** for phones, tablets, and desktops.
 - **Client-side routing** between `/` and `/search` with React Router.
@@ -50,6 +50,9 @@ npm run preview
 nowebradar/
 ├── index.html              # HTML shell; loads the DM Sans font and mounts #root
 ├── vite.config.js          # Vite config (React plugin only)
+├── vercel.json             # Rewrites page routes to index.html (leaves /api alone)
+├── api/
+│   └── search.js           # Serverless function: Geoapify geocoding and places lookup
 ├── .oxlintrc.json          # Lint rules
 ├── package.json
 ├── public/
@@ -62,6 +65,7 @@ nowebradar/
     ├── index.css           # Design tokens (light and dark colors), base body styles
     ├── components/
     │   ├── nav.jsx         # Top navigation: logo, "How it works" link, theme switch
+    │   ├── Attribution.jsx # OpenStreetMap / Geoapify credit shown on Home and Search
     │   ├── Logo.jsx        # Inline SVG logo (radar sweep with a "no website" slash)
     │   └── ThemeSwitch.jsx # Accessible on/off switch for dark mode
     ├── pages/
@@ -100,21 +104,39 @@ The `Nav` component is rendered above the routes, so it appears on every page.
 
 ### Search page
 
-- The form has three inputs: `location` (text), `businessType` (dropdown), and `noWebsiteOnly` (checkbox). They are controlled React state.
+- The form has two inputs: `location` (text) and `noWebsiteOnly` (checkbox). They are controlled React state.
 - Submitting the form runs `handleSearch`. It filters the sample data and shows the results table, or a "No results" message when nothing matches.
 - Before the first search, a note says that sample data is shown.
 
 ## Current limitations
 
-- **Sample data only.** `Search.jsx` contains six hard-coded businesses. Results are not fetched from any API.
-- **Location and business type are not used yet.** Submitting the form filters only by "no website." The location and business-type values are stored but do not change the results.
-- **No backend.** Nothing is saved between visits except the theme choice.
+- **Website status is a lead, not a fact.** A business is marked "No" when OpenStreetMap has no website tag for it, which can mean the business has none or that nobody added it.
+- **No ratings.** Geoapify does not provide review data.
+- **Results are capped at 50 per category** (about 400 at most) within a 5 km radius of the location.
+- **Categories are mapped by hand.** Restaurants, salons, dentists, gyms, cafes, bakeries, pet stores, and florists are searched. Plumbers are not included because Geoapify has no plumber category. See `CATEGORY_MAP` in `api/search.js`.
+- **No backend storage.** Nothing is saved between visits except the theme choice.
 - **Template leftovers.** The `src/assets/` images and the `public/icons.svg` sprite are not used by the app.
+
+## Running with live search
+
+The search needs a Geoapify API key, which stays on the server.
+
+Create a file named `.env` in the project root (it is git-ignored, so never commit your key):
+
+```
+GEOAPIFY_API_KEY=your_key_here
+```
+
+Then run:
+
+```bash
+npx vercel dev   # runs the app and /api/search locally
+```
+
+`npm run dev` serves only the front end, so `/api/search` will not respond there.
 
 ## Roadmap
 
-- Connect the search to a real business-listing source (for example, Google Maps Places) through a backend that keeps API keys off the client.
-- Filter results by the entered location and business type.
 - Add sorting, pagination, and export of results.
 - Store saved searches and leads.
 
