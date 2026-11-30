@@ -1,48 +1,48 @@
 import { useState } from 'react'
+import Attribution from '../components/Attribution.jsx'
 import '../styles/Search.css'
 
 export default function Search() {
   const [location, setLocation] = useState('')
-  const [businessType, setBusinessType] = useState('')
   const [noWebsiteOnly, setNoWebsiteOnly] = useState(false)
   const [results, setResults] = useState([])
+  const [isPartial, setIsPartial] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const businessTypes = [
-    'Restaurants',
-    'Salons',
-    'Dentists',
-    'Plumbers',
-    'Gyms',
-    'Cafes',
-    'Bakeries',
-    'Pet Stores',
-    'Florists',
-    'Other'
-  ]
-
-  // Sample data for demonstration
-  const sampleData = [
-    { id: 1, name: 'Joe\'s Pizza', rating: 4.5, website: 'No' },
-    { id: 2, name: 'Beauty Salon Pro', rating: 4.8, website: 'No' },
-    { id: 3, name: 'The Daily Grind Coffee', rating: 4.3, website: 'Yes' },
-    { id: 4, name: 'Local Dentistry', rating: 4.6, website: 'No' },
-    { id: 5, name: 'Fit Life Gym', rating: 4.2, website: 'No' },
-    { id: 6, name: 'Sweet Treats Bakery', rating: 4.7, website: 'No' },
-  ]
-
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     e.preventDefault()
     setHasSearched(true)
+    setIsLoading(true)
+    setError('')
+    setIsPartial(false)
 
-    // Filter sample data
-    let filtered = sampleData
+    const params = new URLSearchParams({
+      location: location.trim(),
+      noWebsiteOnly: String(noWebsiteOnly),
+    })
 
-    if (noWebsiteOnly) {
-      filtered = filtered.filter(business => business.website === 'No')
+    try {
+      const res = await fetch(`/api/search?${params}`)
+      const data = await res.json().catch(() => ({}))
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Search failed. Please try again.')
+      }
+      // Guard against a 200 that isn't our API's JSON (e.g. the dev server returning source code).
+      if (!Array.isArray(data.results)) {
+        throw new Error('Search is unavailable right now. Please try again.')
+      }
+
+      setResults(data.results)
+      setIsPartial(data.partial === true)
+    } catch (err) {
+      setResults([])
+      setError(err.message)
+    } finally {
+      setIsLoading(false)
     }
-
-    setResults(filtered)
   }
 
   return (
@@ -63,21 +63,6 @@ export default function Search() {
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="businessType">Business Type</label>
-            <select
-              id="businessType"
-              value={businessType}
-              onChange={(e) => setBusinessType(e.target.value)}
-              required
-            >
-              <option value="">Select a business type</option>
-              {businessTypes.map((type) => (
-                <option key={type} value={type}>{type}</option>
-              ))}
-            </select>
-          </div>
-
           <div className="form-group checkbox-group">
             <input
               id="noWebsite"
@@ -88,39 +73,65 @@ export default function Search() {
             <label htmlFor="noWebsite">No website only</label>
           </div>
 
-          <button type="submit" className="search-button">Search</button>
+          <button type="submit" className="search-button" disabled={isLoading}>
+            {isLoading ? 'Searching…' : 'Search'}
+          </button>
         </form>
       </section>
 
       {hasSearched && (
-        <section className="results-section">
-          {results.length > 0 ? (
+        <section className="results-section" aria-live="polite">
+          {isLoading && (
+            <div className="no-results">
+              <p>Looking up businesses…</p>
+            </div>
+          )}
+
+          {!isLoading && error && (
+            <div className="no-results">
+              <p>{error}</p>
+            </div>
+          )}
+
+          {!isLoading && !error && results.length > 0 && (
             <div className="results-container">
               <h2>Results ({results.length})</h2>
+              {isPartial && (
+                <p className="partial-note">
+                  Some categories could not be loaded, so this list may be incomplete. Try again in a moment.
+                </p>
+              )}
               <table className="results-table">
                 <thead>
                   <tr>
                     <th>Business</th>
-                    <th>Rating</th>
+                    <th>Category</th>
+                    <th>Address</th>
                     <th>Website</th>
                   </tr>
                 </thead>
                 <tbody>
                   {results.map((business) => (
                     <tr key={business.id}>
-                      <td>{business.name}</td>
-                      <td className="rating">{business.rating}★</td>
-                      <td className={`website ${business.website === 'No' ? 'no-website' : 'has-website'}`}>
-                        {business.website}
+                      <td>
+                        {business.name}
+                        {business.phone && <div className="sub-text">{business.phone}</div>}
+                      </td>
+                      <td>{business.category || '—'}</td>
+                      <td className="address">{business.address || '—'}</td>
+                      <td className={`website ${business.hasWebsite ? 'has-website' : 'no-website'}`}>
+                        {business.hasWebsite ? 'Yes' : 'No'}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : (
+          )}
+
+          {!isLoading && !error && results.length === 0 && (
             <div className="no-results">
-              <p>No results found. Try adjusting your filters.</p>
+              <p>No results found. Try a different location.</p>
             </div>
           )}
         </section>
@@ -128,9 +139,11 @@ export default function Search() {
 
       {!hasSearched && (
         <section className="demo-info">
-          <p>Sample data shown. The live version will pull from Google Maps.</p>
+          <p>Enter a location to find nearby businesses without a website.</p>
         </section>
       )}
+
+      <Attribution />
     </div>
   )
 }

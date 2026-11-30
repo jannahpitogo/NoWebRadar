@@ -120,6 +120,24 @@ nav {
   transform: translateX(18px);
 }
 
+/* Data attribution (required by Geoapify / OpenStreetMap) */
+.attribution {
+  margin: 8px 0 0;
+  padding: 0 16px 24px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-faint);
+}
+
+.attribution a {
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.attribution a:hover {
+  color: var(--text);
+}
+
 /* Responsive navigation */
 @media (max-width: 600px) {
   :root {

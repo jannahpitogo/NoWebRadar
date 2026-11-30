@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Attribution from '../components/Attribution.jsx'
 import '../styles/Home.css'
 
 export default function Home() {
@@ -7,9 +8,9 @@ export default function Home() {
       <section className="hero">
         <div className="hero-content">
           <h1>Find businesses that don't have a website.</h1>
-          <p className="hero-description">Discover local businesses on Google Maps with no website listed, so you can find potential web-design clients faster.</p>
+          <p className="hero-description">Discover local businesses with no website listed, so you can find potential web-design clients faster.</p>
           <Link to="/search" className="cta-primary">Start finding businesses</Link>
-          <p className="hero-tagline">Search by location • Filter by category • See rating & website status</p>
+          <p className="hero-tagline">Search by location • See each business's category • Spot who has no website</p>
         </div>
       </section>
 
@@ -23,20 +24,20 @@ export default function Home() {
           </div>
           <div className="step">
             <div className="step-number">2</div>
-            <h3>Choose a business type</h3>
-            <p>Restaurants, salons, dentists, plumbers, gyms, and more.</p>
+            <h3>We check nearby categories</h3>
+            <p>Restaurants, salons, dentists, gyms, cafes, bakeries, pet stores, and florists.</p>
           </div>
           <div className="step">
             <div className="step-number">3</div>
             <h3>Find opportunities</h3>
-            <p>Get a simple list with each business's rating and website status.</p>
+            <p>Get a simple list with each business's category, address, and website status.</p>
           </div>
         </div>
       </section>
 
 
       <section className="benefits">
-        <h2>Stop searching Google Maps manually.</h2>
+        <h2>Stop searching maps manually.</h2>
         <p>Instead of opening hundreds of listings one by one, quickly spot the businesses that already have customers but no website.</p>
       </section>
 
@@ -50,6 +51,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="footer">
         <p>© NoWebRadar</p>
+        <Attribution />
       </footer>
     </div>
   )
