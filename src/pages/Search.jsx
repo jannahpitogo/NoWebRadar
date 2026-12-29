@@ -268,7 +268,19 @@ export default function Search() {
                         {business.address || '—'}
                       </td>
                       <td className={`website ${business.hasWebsite ? 'has-website' : 'no-website'}`}>
-                        <span className="website-badge">{business.hasWebsite ? 'Yes' : 'No'}</span>
+                        <span className="website-badge" title={business.hasWebsite ? undefined : 'No website in OpenStreetMap. Verify with a search.'}>
+                          {business.hasWebsite ? 'Yes' : 'Not listed'}
+                        </span>
+                        {!business.hasWebsite && (
+                          <a
+                            className="verify-link"
+                            href={`https://www.google.com/search?q=${encodeURIComponent(`${business.name} ${business.address}`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Verify
+                          </a>
+                        )}
                       </td>
                     </tr>
                   ))}
