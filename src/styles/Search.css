@@ -224,6 +224,15 @@
   display: inline-block;
 }
 
+.verify-link {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted, inherit);
+  text-decoration: underline;
+}
+
 .website.has-website {
   color: var(--positive);
 }
@@ -386,8 +395,8 @@
 
 .results-table .col-business { width: 30%; }
 .results-table .col-category { width: 20%; }
-.results-table .col-address { width: 38%; }
-.results-table .col-website { width: 12%; }
+.results-table .col-address { width: 34%; }
+.results-table .col-website { width: 16%; }
 
 .results-table tbody tr {
   height: 64px;
